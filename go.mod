@@ -1,6 +1,6 @@
 module github.com/deploys-app/deploys
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/deploys-app/api v0.0.0-20260903231343-5b928d9c0434
