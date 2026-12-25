@@ -1,4 +1,4 @@
-FROM golang:1.27.0-trixie
+FROM golang:1.27.5-trixie
 
 ENV CGO_ENABLED=0
 
