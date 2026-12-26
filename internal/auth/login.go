@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -243,14 +244,17 @@ func ensureClientID(ctx context.Context, authBase, regEndpoint string) (clientID
 // registerClient performs Dynamic Client Registration (RFC 7591) for a public
 // client with the port-less loopback redirect.
 func registerClient(ctx context.Context, regEndpoint string) (string, error) {
-	body, _ := json.Marshal(map[string]any{
+	var body bytes.Buffer
+	if err := json.MarshalWrite(&body, map[string]any{
 		"client_name":                "deploys-cli",
 		"redirect_uris":              []string{loopbackRedirect},
 		"grant_types":                []string{"authorization_code"},
 		"response_types":             []string{"code"},
 		"token_endpoint_auth_method": "none",
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, regEndpoint, strings.NewReader(string(body)))
+	}); err != nil {
+		return "", fmt.Errorf("register client: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, regEndpoint, &body)
 	if err != nil {
 		return "", err
 	}
@@ -440,13 +444,13 @@ func exchangeCode(ctx context.Context, tokenEndpoint, clientID, code, verifier, 
 	}
 	defer drain(resp)
 
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	body := io.LimitReader(resp.Body, 1<<20)
 	if resp.StatusCode != http.StatusOK {
 		var oe struct {
 			Error string `json:"error"`
 			Desc  string `json:"error_description"`
 		}
-		_ = json.Unmarshal(body, &oe)
+		_ = json.UnmarshalRead(body, &oe)
 		if oe.Error != "" {
 			msg := fmt.Errorf("token exchange failed: %s", strings.TrimSpace(oe.Error+" "+oe.Desc))
 			if oe.Error == "invalid_client" {
@@ -462,7 +466,7 @@ func exchangeCode(ctx context.Context, tokenEndpoint, clientID, code, verifier, 
 		AccessToken string `json:"access_token"`
 		ExpiresIn   int    `json:"expires_in"`
 	}
-	if err := json.Unmarshal(body, &out); err != nil {
+	if err := json.UnmarshalRead(body, &out); err != nil {
 		return Result{}, fmt.Errorf("token exchange: %w", err)
 	}
 	if out.AccessToken == "" {

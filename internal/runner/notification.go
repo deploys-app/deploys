@@ -260,7 +260,7 @@ func (rn Runner) pollNotificationPull(s api.Notification, req *api.NotificationP
 func (rn Runner) printNotificationEvent(ev api.ChangeEventPayload) error {
 	switch rn.OutputMode {
 	case "json":
-		b, err := json.Marshal(ev)
+		b, err := json.Marshal(ev, json.Deterministic(true))
 		if err != nil {
 			return err
 		}

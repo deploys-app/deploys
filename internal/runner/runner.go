@@ -55,7 +55,7 @@ func (rn Runner) print(v any) error {
 	case "yaml":
 		return yaml.NewEncoder(rn.output()).Encode(v)
 	case "json":
-		b, err := json.Marshal(v, jsontext.WithIndent("    "))
+		b, err := json.Marshal(v, jsontext.WithIndent("    "), json.Deterministic(true))
 		if err != nil {
 			return err
 		}
@@ -183,6 +183,10 @@ func (rn Runner) Run(args ...string) error {
 		return rn.scheduler(args[1:]...)
 	case "notification":
 		return rn.notification(args[1:]...)
+	case "metricsource":
+		return rn.metricSource(args[1:]...)
+	case "alert":
+		return rn.alert(args[1:]...)
 	case "check-update":
 		return rn.checkUpdate(args[1:]...)
 	case "version":

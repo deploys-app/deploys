@@ -380,6 +380,30 @@ var commands = []command{
 			{name: "pull", args: "-name [-ack -limit -follow -poll -interval]", short: "fetch a pull channel's change events (ack to advance; -follow streams over SSE)"},
 		},
 	},
+	{
+		name:  "metricsource",
+		short: "Prometheus scrape sources for custom metrics and alerts",
+		subs: []subcommand{
+			{name: "set", args: "-name -location -deployment -port [-path /metrics -disabled]", short: "create or replace a scrape source"},
+			{name: "get", args: "-name", short: "show a scrape source"},
+			{name: "list", short: "list scrape sources"},
+			{name: "delete", args: "-name", short: "delete a scrape source"},
+			{name: "series", args: "-name", short: "list discovered series for a scrape source"},
+			{name: "query", args: "-name [-series s] [-timerange 1h|6h|12h|1d|7d|30d]", short: "query series for a scrape source"},
+		},
+	},
+	{
+		name:  "alert",
+		short: "metric alert rules on a deployment or a custom metric source",
+		subs: []subcommand{
+			{name: "create", args: "-name [-kind deployment|custom] [-location -deployment | -source -series] -metric cpu|memory|requests|egress|value|rate -threshold n -for n [-op gte|lte|'>='|'<=' -renotify n -disabled]", short: "create a metric alert rule"},
+			{name: "get", args: "-name", short: "show an alert rule"},
+			{name: "list", short: "list alert rules"},
+			{name: "update", args: "-name [flags]", short: "update an alert rule (omitted flags are preserved)"},
+			{name: "delete", args: "-name", short: "delete an alert rule"},
+			{name: "events", args: "-name [-limit]", short: "show a rule's recent state transitions"},
+		},
+	},
 }
 
 // lookupCommand finds a group by its canonical name or any alias.

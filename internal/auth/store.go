@@ -224,7 +224,7 @@ func (c *Credentials) Save() error {
 	if err := prepareDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	b, err := json.Marshal(c, jsontext.WithIndent("  "))
+	b, err := json.Marshal(c, jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		return err
 	}
@@ -306,7 +306,7 @@ func SaveClientID(authBase, clientID string) error {
 	}
 	cc.Version = schemaVersion
 	cc.Clients[authBase] = clientID
-	b, err := json.Marshal(&cc, jsontext.WithIndent("  "))
+	b, err := json.Marshal(&cc, jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		return err
 	}

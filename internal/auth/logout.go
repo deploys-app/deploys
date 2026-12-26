@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"fmt"
@@ -21,8 +22,11 @@ func Revoke(ctx context.Context, authBase, token string) error {
 	if err := validateBase(authBase); err != nil {
 		return err
 	}
-	body, _ := json.Marshal(map[string]string{"token": token})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, authBase+"/revoke", strings.NewReader(string(body)))
+	var body bytes.Buffer
+	if err := json.MarshalWrite(&body, map[string]string{"token": token}); err != nil {
+		return fmt.Errorf("revoke: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, authBase+"/revoke", &body)
 	if err != nil {
 		return err
 	}
