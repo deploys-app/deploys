@@ -42,6 +42,14 @@ func (rn Runner) output() *os.File {
 	return rn.Output
 }
 
+// jsonOutput keeps -ojson compatible with scripts written against encoding/json
+// v1 output: sorted map keys, and null (not [] or {}) for nil slices and maps.
+var jsonOutput = json.JoinOptions(
+	json.Deterministic(true),
+	json.FormatNilSliceAsNull(true),
+	json.FormatNilMapAsNull(true),
+)
+
 func (rn Runner) print(v any) error {
 	switch rn.OutputMode {
 	case "", "table":
@@ -55,7 +63,7 @@ func (rn Runner) print(v any) error {
 	case "yaml":
 		return yaml.NewEncoder(rn.output()).Encode(v)
 	case "json":
-		b, err := json.Marshal(v, jsontext.WithIndent("    "), json.Deterministic(true))
+		b, err := json.Marshal(v, jsonOutput, jsontext.WithIndent("    "))
 		if err != nil {
 			return err
 		}
