@@ -210,6 +210,53 @@ func TestClientIDCache(t *testing.T) {
 	}
 }
 
+// Store files are indented by two spaces with sorted map keys, so rewriting an
+// unchanged store is stable (json/v2 maps are unordered by default).
+func TestStoreFileFormat(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("DEPLOYS_CONFIG_DIR", dir)
+
+	c := &Credentials{Active: map[string]string{"d": "4", "b": "2", "a": "1", "c": "3"}, Accounts: []Account{}}
+	if err := c.Save(); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	for _, base := range []string{"d", "b", "a", "c"} {
+		if err := SaveClientID(base, "id"); err != nil {
+			t.Fatalf("SaveClientID: %v", err)
+		}
+	}
+
+	for name, want := range map[string]string{
+		"credentials.json": `{
+  "version": 1,
+  "active": {
+    "a": "1",
+    "b": "2",
+    "c": "3",
+    "d": "4"
+  },
+  "accounts": []
+}`,
+		"clients.json": `{
+  "version": 1,
+  "clients": {
+    "a": "id",
+    "b": "id",
+    "c": "id",
+    "d": "id"
+  }
+}`,
+	} {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(b) != want {
+			t.Errorf("%s = %q; want %q", name, b, want)
+		}
+	}
+}
+
 func TestMutateTightensLoosePerms(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("posix perms not enforced on windows")
