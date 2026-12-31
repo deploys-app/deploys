@@ -2,7 +2,8 @@ package runner
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"flag"
 	"fmt"
@@ -41,6 +42,14 @@ func (rn Runner) output() *os.File {
 	return rn.Output
 }
 
+// jsonOutput keeps -ojson compatible with scripts written against encoding/json
+// v1 output: sorted map keys, and null (not [] or {}) for nil slices and maps.
+var jsonOutput = json.JoinOptions(
+	json.Deterministic(true),
+	json.FormatNilSliceAsNull(true),
+	json.FormatNilMapAsNull(true),
+)
+
 func (rn Runner) print(v any) error {
 	switch rn.OutputMode {
 	case "", "table":
@@ -54,9 +63,12 @@ func (rn Runner) print(v any) error {
 	case "yaml":
 		return yaml.NewEncoder(rn.output()).Encode(v)
 	case "json":
-		enc := json.NewEncoder(rn.output())
-		enc.SetIndent("", "    ")
-		return enc.Encode(v)
+		b, err := json.Marshal(v, jsonOutput, jsontext.WithIndent("    "))
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(rn.output(), string(b))
+		return err
 	case "toon":
 		b, err := toon.Marshal(v)
 		if err != nil {

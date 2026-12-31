@@ -2,7 +2,7 @@ package runner
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"time"
@@ -260,7 +260,7 @@ func (rn Runner) pollNotificationPull(s api.Notification, req *api.NotificationP
 func (rn Runner) printNotificationEvent(ev api.ChangeEventPayload) error {
 	switch rn.OutputMode {
 	case "json":
-		b, err := json.Marshal(ev)
+		b, err := json.Marshal(ev, jsonOutput)
 		if err != nil {
 			return err
 		}

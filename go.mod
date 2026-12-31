@@ -3,7 +3,7 @@ module github.com/deploys-app/deploys
 go 1.27.5
 
 require (
-	github.com/deploys-app/api v0.0.0-20260903231343-5b928d9c0434
+	github.com/deploys-app/api v0.0.0-20261226064302-5caf506b4449
 	github.com/moonrhythm/toon v0.0.0-20260702100246-6fcdad0a6a12
 	golang.org/x/mod v0.37.0
 	golang.org/x/oauth2 v0.14.0
