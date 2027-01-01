@@ -2,7 +2,10 @@ package runner
 
 import (
 	"os"
+	"strings"
 	"testing"
+
+	"github.com/deploys-app/api"
 )
 
 // -ojson is indented by four spaces, ends in a newline, and keeps map keys
@@ -48,5 +51,41 @@ func TestPrint_JSON(t *testing.T) {
 `
 	if string(b) != want {
 		t.Errorf("print(json) = %q; want %q", b, want)
+	}
+}
+
+// Both json outputs escape U+2028/U+2029 and replace invalid UTF-8, as
+// encoding/json v1 did. A raw U+2028 would split an NDJSON event in consumers
+// that treat it as a line break, and invalid UTF-8 would fail the command.
+func TestJSONOutput_Strings(t *testing.T) {
+	in := "a\u2028b\u2029c\xffd<&>ไทย"
+	want := `"a\u2028b\u2029c` + "\ufffd" + `d<&>ไทย"`
+
+	for name, print := range map[string]func(Runner) error{
+		"print": func(rn Runner) error {
+			return rn.print(authStatusItem{Account: in})
+		},
+		"event": func(rn Runner) error {
+			return rn.printNotificationEvent(api.ChangeEventPayload{ResourceName: in})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tmp, err := os.CreateTemp(t.TempDir(), "json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tmp.Close()
+
+			if err := print(Runner{Output: tmp, OutputMode: "json"}); err != nil {
+				t.Fatalf("print: %v", err)
+			}
+			b, err := os.ReadFile(tmp.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(b), want) {
+				t.Errorf("output = %q; want it to contain %q", b, want)
+			}
+		})
 	}
 }
