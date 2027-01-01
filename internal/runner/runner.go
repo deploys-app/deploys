@@ -43,11 +43,14 @@ func (rn Runner) output() *os.File {
 }
 
 // jsonOutput keeps -ojson compatible with scripts written against encoding/json
-// v1 output: sorted map keys, and null (not [] or {}) for nil slices and maps.
+// v1 output: sorted map keys, null (not [] or {}) for nil slices and maps,
+// U+2028 and U+2029 escaped, and invalid UTF-8 replaced instead of rejected.
 var jsonOutput = json.JoinOptions(
 	json.Deterministic(true),
 	json.FormatNilSliceAsNull(true),
 	json.FormatNilMapAsNull(true),
+	jsontext.EscapeForJS(true),
+	jsontext.AllowInvalidUTF8(true),
 )
 
 func (rn Runner) print(v any) error {
